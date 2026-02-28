@@ -24,7 +24,7 @@
         <div class="select-wrapper">
           <label for="fromCurrency">來源貨幣</label>
           <select id="fromCurrency" name="fromCurrency" v-model="fromCurrency" aria-label="選擇來源貨幣">
-            <option v-for="currency in sortedCurrencies" :key="currency.code" :value="currency.code">
+            <option v-for="currency in currencies" :key="currency.code" :value="currency.code">
               {{ currency.flag }} {{ currency.code }} - {{ currency.name }}
             </option>
           </select>
@@ -42,7 +42,7 @@
         <div class="select-wrapper">
           <label for="toCurrency">目標貨幣</label>
           <select id="toCurrency" name="toCurrency" v-model="toCurrency" aria-label="選擇目標貨幣">
-            <option v-for="currency in sortedCurrencies" :key="currency.code" :value="currency.code">
+            <option v-for="currency in currencies" :key="currency.code" :value="currency.code">
               {{ currency.flag }} {{ currency.code }} - {{ currency.name }}
             </option>
           </select>
@@ -94,6 +94,10 @@
 const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
 const FETCH_TIMEOUT = 10000 // 10 seconds
 const MAX_AMOUNT = 999999999999
+const numberFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
 
 export default {
   name: 'CurrencyConverter',
@@ -140,18 +144,10 @@ export default {
       ]
     }
   },
-  computed: {
-    sortedCurrencies() {
-      return [...this.currencies].sort((a, b) => a.code.localeCompare(b.code))
-    }
-  },
   methods: {
     formatNumber(num) {
       if (num === null || num === undefined || isNaN(num)) return '0.00'
-      return new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }).format(num)
+      return numberFormatter.format(num)
     },
     formatRate(rate) {
       if (!rate || isNaN(rate)) return '0.000000'
@@ -207,7 +203,7 @@ export default {
       if (this.fromCurrency === this.toCurrency) {
         this.exchangeRate = 1
         this.result = this.amount
-        this.lastUpdate = new Date().toLocaleString()
+        this.lastUpdate = new Date().toLocaleString('zh-TW')
         return
       }
 
@@ -239,7 +235,7 @@ export default {
           this.exchangeRate = data.rates[this.toCurrency]
           this.result = this.amount * this.exchangeRate
           if (data.time_last_updated) {
-            this.lastUpdate = new Date(data.time_last_updated * 1000).toLocaleString()
+            this.lastUpdate = new Date(data.time_last_updated * 1000).toLocaleString('zh-TW')
           }
         } else {
           throw new Error('無法找到指定的貨幣匯率')
@@ -445,6 +441,22 @@ select:focus {
   25% { content: '.'; }
   50% { content: '..'; }
   75% { content: '...'; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots::after {
+    animation: none;
+    content: '...';
+  }
+
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
+
+  .swap-button:hover {
+    transform: none;
+  }
 }
 
 .error-message {
